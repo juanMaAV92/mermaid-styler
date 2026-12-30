@@ -5,6 +5,8 @@
 remediada en el PR #7 (2026-10-16): AUD-013, 015–021 resueltos; AUD-009, 010
 y 014 resueltos tras el despliegue en Dokploy (Dockerfile, puerto `8080`,
 `check:deployment` correcto contra el dominio). Gates: 215 unitarias, 68 E2E Chromium, 8 smoke Firefox/WebKit, typecheck, lint, build y budget de bundle correctos (Node 22.19.0).
+**Numeración:** los PR #1 a #17 son anteriores al 2026-12-30, cuando se recreó el
+repositorio; no corresponden a los actuales.
 **Alcance:** escalabilidad, mantenibilidad, deuda técnica, seguridad preventiva,
 calidad de UI y operación del sitio estático.
 
@@ -26,7 +28,7 @@ dependencias y Dokploy cambian con el tiempo.
 | Área | Evidencia |
 | --- | --- |
 | Re-auditoría 2026-10-15 | Rama `fix/audit-2026-10-15`; sondas Playwright Chromium sobre `dist/` y curl a producción (Node 26.0.0, no 22.19.0) |
-| Repositorio remoto | `origin/main` en `783aaae` (merge PR #5) |
+| Repositorio remoto | `origin/main` en `18a3740` (merge PR #5) |
 | Copia de trabajo auditada | `feature/phase-three-operations`; operación, accesibilidad y documentación |
 | Stack | Astro 7.3.5, TypeScript, Mermaid 11.17.0, scripts cliente vanilla, salida estática |
 | Hosting | Dokploy/Railpack actual; Dockerfile y Nginx versionados para la siguiente publicación |
@@ -200,8 +202,8 @@ No se identificaron bloqueantes actuales.
 
 #### AUD-013 — Directiva `themeCSS` inyecta CSS antes de sanitizar
 
-- **Estado:** resuelto 2026-10-16 (`92c020f`, `ef905de`, `d2a454b`, `c0cf622`, `d2880c1`). Lista `secure` completa con `themeCSS`, `fontFamily`, `altFontFamily` y `dompurifyConfig`; detección de `image-set`, `@import`, `src()`, escapes y comentarios. **Ampliado a labels HTML (I1, `c0cf622`):** Mermaid strict sanitiza los labels con DOMPurify por defecto (permite `<img src>` y `style`) y los maqueta en el contenedor temporal antes de `sanitizeSvgElement`; ahora `dompurifyConfig` prohíbe `img`, `image`, `svg`, `math`, `iframe`, `object`, `embed`, `link`, `video`, `audio`, `source`, `picture`, `input`, `style` y los atributos `style`, `srcset`, `background`, `src`, `poster` (`input`/`src`/`poster` añadidos en `d2880c1` tras una sonda con `<input type=image>`). Los E2E registran todas las requests (cualquier origen) tras el render inicial y exigen cero.
-- **Vector image-shape (2026-10-16, `7e02283`):** los metadatos de nodo `A@{ img: "…" }` hacían que Mermaid cargase la imagen con `new Image()` durante el render (antes de cualquier sanitizador, incluso si el render fallaba). `validateSource` rechaza una clave `img` en `@{…}` (comillas, mayúsculas, espacios, claves explícitas y escapes YAML) con error `UNSAFE_SOURCE` e ir a la línea, y `renderMermaid` comprueba además los vértices parseados (alias YAML). `icon` no descarga nada (sin loader de iconify registrado). Labels: también se prohíben `form`, `action` y `formaction`.
+- **Estado:** resuelto 2026-10-16 (`02f97f0`, `88a5cb9`, `3d70b83`, `2e1b10a`, `575d0db`). Lista `secure` completa con `themeCSS`, `fontFamily`, `altFontFamily` y `dompurifyConfig`; detección de `image-set`, `@import`, `src()`, escapes y comentarios. **Ampliado a labels HTML (I1, `2e1b10a`):** Mermaid strict sanitiza los labels con DOMPurify por defecto (permite `<img src>` y `style`) y los maqueta en el contenedor temporal antes de `sanitizeSvgElement`; ahora `dompurifyConfig` prohíbe `img`, `image`, `svg`, `math`, `iframe`, `object`, `embed`, `link`, `video`, `audio`, `source`, `picture`, `input`, `style` y los atributos `style`, `srcset`, `background`, `src`, `poster` (`input`/`src`/`poster` añadidos en `575d0db` tras una sonda con `<input type=image>`). Los E2E registran todas las requests (cualquier origen) tras el render inicial y exigen cero.
+- **Vector image-shape (2026-10-16, `d1fefca`):** los metadatos de nodo `A@{ img: "…" }` hacían que Mermaid cargase la imagen con `new Image()` durante el render (antes de cualquier sanitizador, incluso si el render fallaba). `validateSource` rechaza una clave `img` en `@{…}` (comillas, mayúsculas, espacios, claves explícitas y escapes YAML) con error `UNSAFE_SOURCE` e ir a la línea, y `renderMermaid` comprueba además los vértices parseados (alias YAML). `icon` no descarga nada (sin loader de iconify registrado). Labels: también se prohíben `form`, `action` y `formaction`.
 - **Estado original:** abierto 2026-10-15.
 - **Ubicación:** `src/lib/mermaid/render-mermaid.ts:52`, `src/lib/mermaid/sanitize-svg.ts:6`.
 - **Evidencia:** `%%{init: {"themeCSS": ".node rect { background-image: image-set(\"https://evil.example/a.png\" 1x); }"}}%%` provoca una request a evil.example durante el render en el contenedor temporal; solo la CSP del `<meta>` la bloquea (`FAILED … csp`). `themeCSS` no está en la lista `secure` por defecto de Mermaid. `hasExternalCssUrl` solo detecta `url(`, no `image-set`, `@import "…"` ni `src()`.
@@ -211,7 +213,7 @@ No se identificaron bloqueantes actuales.
 
 #### AUD-014 — Producción sin contrato de headers
 
-- **Estado:** resuelto 2026-10-16 (`a9007bd`, `3c105a1`, PR #7). `npm run check:deployment -- https://mermaid-styler.duckdns.org` pasó el 2026-10-16 (HTML, asset, health y 404) tras desplegar el PR #7 en Dokploy (Dockerfile, puerto `8080`).
+- **Estado:** resuelto 2026-10-16 (`4bc1ae2`, `bbf8410`, PR #7). `npm run check:deployment -- https://mermaid-styler.duckdns.org` pasó el 2026-10-16 (HTML, asset, health y 404) tras desplegar el PR #7 en Dokploy (Dockerfile, puerto `8080`).
 - **Estado original:** abierto 2026-10-15.
 - **Ubicación:** servicio Dokploy en producción; `deploy/nginx.conf`.
 - **Evidencia:** curl 2026-10-15: sin CSP header, X-Frame-Options, Referrer-Policy ni Cache-Control; `/nope` y `/healthz` devuelven 200 con `index.html`. La meta-CSP no admite `frame-ancestors`, por lo que no hay protección de clickjacking.
@@ -221,7 +223,7 @@ No se identificaron bloqueantes actuales.
 
 #### AUD-016 — Límite de complejidad incoherente con Mermaid
 
-- **Estado:** resuelto 2026-10-16 (`cde10e2`).
+- **Estado:** resuelto 2026-10-16 (`0f78a26`).
 - **Estado original:** abierto 2026-10-15.
 - **Ubicación:** `src/lib/mermaid/validation.ts:5`.
 - **Evidencia:** el validador permite 1.200 conexiones; Mermaid `maxEdges` es 500. Con 600 y 1.100 aristas: pasa la validación, hay long tasks de 239–653 ms y el error es el genérico "Mermaid could not render this source.".
@@ -231,7 +233,7 @@ No se identificaron bloqueantes actuales.
 
 #### AUD-018 — Se descarta el error real de Mermaid
 
-- **Estado:** resuelto 2026-10-16 (`ae934d4`, `dd7f324`, `c483ba4`, `2771eb4`).
+- **Estado:** resuelto 2026-10-16 (`287688c`, `f3f7ea6`, `3e4840b`, `c980f91`).
 - **Estado original:** abierto 2026-10-15.
 - **Ubicación:** `src/scripts/app.ts:132-140`.
 - **Evidencia:** se muestra el `error.message` genérico; `error.details` ("Parse error on line N…", "Edge limit exceeded…") se pierde.
@@ -329,7 +331,7 @@ No se identificaron bloqueantes actuales.
 
 #### AUD-015 — Diferencial de parsers en el sanitizador
 
-- **Estado:** resuelto 2026-10-16 (`c4e5da4`).
+- **Estado:** resuelto 2026-10-16 (`1e942d0`).
 - **Estado original:** abierto 2026-10-15.
 - **Ubicación:** `src/lib/mermaid/sanitize-svg.ts`, `src/scripts/app.ts:168`.
 - **Evidencia:** se sanitiza con `DOMParser` `image/svg+xml` + `XMLSerializer` y se reinserta con `innerHTML` (parser HTML): patrón clásico de mXSS. Sin bypass demostrado. `animate`/`set` pueden reescribir `href` en tiempo de ejecución y no están en la denylist.
@@ -339,7 +341,7 @@ No se identificaron bloqueantes actuales.
 
 #### AUD-017 — Labels HTML válidos con elementos vacíos rompen el sanitizador
 
-- **Estado:** resuelto 2026-10-16 (`c4e5da4`). Desde I1 (`c0cf622`) el `<img>` de un label ya no llega al DOM ni se descarga; `<hr>` y demás void elements se siguen normalizando.
+- **Estado:** resuelto 2026-10-16 (`1e942d0`). Desde I1 (`2e1b10a`) el `<img>` de un label ya no llega al DOM ni se descarga; `<hr>` y demás void elements se siguen normalizando.
 - **Estado original:** abierto 2026-10-15.
 - **Ubicación:** `src/lib/mermaid/sanitize-svg.ts` (`normalizeMermaidLineBreaks`).
 - **Evidencia:** `A["<b>bold</b> <img src=x onerror=alert(1)>"] --> B` produce "Mermaid returned an invalid SVG document.". La normalización solo cubre `<br>`.
@@ -349,7 +351,7 @@ No se identificaron bloqueantes actuales.
 
 #### AUD-019 — Export con source embebido distinto del renderizado
 
-- **Estado:** resuelto 2026-10-16 (`91737c3`, `c149b66`).
+- **Estado:** resuelto 2026-10-16 (`6ddcb97`, `9e50c01`).
 - **Estado original:** abierto 2026-10-15.
 - **Ubicación:** `src/scripts/app.ts:67-71`.
 - **Evidencia:** en error con artefacto previo, los exports entregan el último diagrama válido pero "Include source" embebe el texto actual (inválido) del textarea.
@@ -359,7 +361,7 @@ No se identificaron bloqueantes actuales.
 
 #### AUD-020 — Copy de scaffolding en producción
 
-- **Estado:** resuelto 2026-10-16 (`caa056c`).
+- **Estado:** resuelto 2026-10-16 (`7f2f59e`).
 - **Estado original:** abierto 2026-10-15.
 - **Ubicación:** `src/components/`, `src/i18n/messages.en.ts`.
 - **Evidencia:** "Renderer connects next" con atajo ⌘↵ sin handler; "Scaffold ready"; "Example artifact"; "The live Mermaid engine connects here in the next phase"; footer "Paste Mermaid to start styling" siempre visible.
@@ -369,7 +371,7 @@ No se identificaron bloqueantes actuales.
 
 #### AUD-021 — Interacción del preview y móvil
 
-- **Estado:** resuelto 2026-10-16 (`7605911`, `e911ec0`, `da2e72b`, `b24690a`, `1274065`, `26e0c33`; aviso de `init` con D1 `613ec3e`, `3421b99`, `bd5259c`; aviso de estilos descartados `f685c1b`; Fit con margen para los controles de zoom y contraste `--ember-ink` `30694e3`). **Cambio en el export:** el SVG exportado tiene ahora un ancho fijo en px (`useMaxWidth: false` en todos los tipos de diagrama, decisión de la Tarea 4.2) en lugar de `width="100%"` + `max-width`; el tamaño intrínseco es el real.
+- **Estado:** resuelto 2026-10-16 (`98a206f`, `9c56e8d`, `11f0e14`, `34b91f3`, `1689a36`, `a364553`; aviso de `init` con D1 `b55531d`, `51b468e`, `18bf1ec`; aviso de estilos descartados `03aa25e`; Fit con margen para los controles de zoom y contraste `--ember-ink` `6454360`). **Cambio en el export:** el SVG exportado tiene ahora un ancho fijo en px (`useMaxWidth: false` en todos los tipos de diagrama, decisión de la Tarea 4.2) en lugar de `width="100%"` + `max-width`; el tamaño intrínseco es el real.
 - **Estado original:** abierto 2026-10-15.
 - **Ubicación:** `src/styles/global.css`, `src/scripts/app.ts`, componentes del preview.
 - **Evidencia:**
@@ -414,10 +416,10 @@ KaTeX low (requiere Mermaid 12).
 
 Estado 2026-10-16:
 
-- nginx como root en :80 → **resuelto** (`a9007bd`): `nginx-unprivileged` en `8080`.
-- `gzip_types` sin `text/plain` → **resuelto** (`a9007bd`).
-- Actions fijadas por tag y sin Dependabot → **resuelto** (`3c105a1`): actions por SHA y `dependabot.yml`.
-- `@types/node ^26` → **resuelto** (`a92a642`): `^22`, alineado con el engine.
+- nginx como root en :80 → **resuelto** (`4bc1ae2`): `nginx-unprivileged` en `8080`.
+- `gzip_types` sin `text/plain` → **resuelto** (`4bc1ae2`).
+- Actions fijadas por tag y sin Dependabot → **resuelto** (`bbf8410`): actions por SHA y `dependabot.yml`.
+- `@types/node ^26` → **resuelto** (`06943db`): `^22`, alineado con el engine.
 - KaTeX low → **bajo seguimiento** en `docs/adr/0001-mermaid-12.md` (se queda en Mermaid 11.x).
 
 ## Aspectos positivos a preservar
