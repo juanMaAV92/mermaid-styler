@@ -27,7 +27,7 @@ Mermaid corre con `securityLevel: 'strict'`, el SVG se sanea con DOMPurify y
 
 ## Evidencia del ensayo
 
-Ensayo en un worktree aislado de `HEAD` (bd5259c), con `npm ci` y
+Ensayo en un worktree aislado de `HEAD` (18bf1ec), con `npm ci` y
 `npm i mermaid@12.2.0`. Node del entorno: v26.0.0 (el repositorio fija 22.19.0;
 Mermaid 12 exige Node >= 22.12, compatible). No se tocó el checkout principal.
 
